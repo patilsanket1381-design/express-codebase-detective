@@ -1,0 +1,41 @@
+sequenceDiagram
+    autonumber
+    participant Client
+    participant Server as Node.js HTTP Server
+    participant App as Express app (lib/express.js)
+    participant Handle as app.handle (lib/application.js)
+    participant Router as Router (router package)
+    participant MW as Middleware
+    participant Handler as Route Handler
+    participant FH as finalhandler
+
+    Note over Server,App: Setup: app.listen() runs http.createServer(this) and server.listen(...)
+    Note over Router,MW: Setup: app.use(fn) calls router.use(path, fn)
+
+    Client->>Server: HTTP request
+    Server->>App: app(req, res, next) as request listener
+    App->>Handle: app.handle(req, res, next)
+
+    Note over Handle: done = callback or finalhandler(req, res, options)
+    Handle->>Handle: set X-Powered-By header if enabled
+    Handle->>Handle: req.res = res and res.req = req
+    Handle->>Handle: setPrototypeOf(req, app.request) and setPrototypeOf(res, app.response)
+    Handle->>Handle: create res.locals if missing
+    Handle->>Router: this.router.handle(req, res, done)
+
+    loop each layer in the router stack
+        alt middleware layer matches
+            Router->>MW: fn(req, res, next)
+            MW-->>Router: next() or next(err)
+        else route matches path and method
+            Router->>Handler: handler(req, res, next)
+            Handler->>Server: res.send / res.json / res.render (lib/response.js)
+            Server->>Client: HTTP response
+        end
+    end
+
+    opt no layer ends the response, or next(err) is called
+        Router->>FH: done(err)
+        FH->>Server: 404 or error response
+        Server->>Client: HTTP response
+    end

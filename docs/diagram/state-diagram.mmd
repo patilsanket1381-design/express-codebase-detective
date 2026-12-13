@@ -1,0 +1,45 @@
+stateDiagram-v2
+    [*] --> RequestReceived : Node http server calls app(req, res, next)
+    RequestReceived --> Preparing : app.handle(req, res, callback)
+
+    state "Preparing request (app.handle in lib/application.js)" as Preparing {
+        [*] --> FinalHandlerReady
+        FinalHandlerReady --> HeadersSet : done = callback or finalhandler(req, res, options)
+        HeadersSet --> PrototypesSet : X-Powered-By set if enabled, req.res and res.req linked
+        PrototypesSet --> LocalsReady : setPrototypeOf(req, app.request) and setPrototypeOf(res, app.response)
+        LocalsReady --> [*] : res.locals created if missing
+    }
+
+    Preparing --> Routing : this.router.handle(req, res, done)
+
+    state "Routing (router package)" as Routing
+    state "Running middleware" as RunningMiddleware
+    state "Running route handler" as RunningRouteHandler
+    state "Building response" as BuildingResponse
+    state "Rendering view" as RenderingView
+    state "Error or no match (done called)" as ErrorState
+    state "finalhandler responds" as FinalHandlerResponds
+    state "Writing response with res.end" as WritingResponse
+    state "Response sent" as ResponseSent
+
+    Routing --> RunningMiddleware : middleware layer matches
+    RunningMiddleware --> Routing : next()
+   RunningRouteHandler --> ErrorState : next(err) or thrown error
+
+    Routing --> RunningRouteHandler : route matches path and method
+    RunningRouteHandler --> Routing : next()
+    RunningRouteHandler --> ErrorState : next(err) or thrown error
+
+    RunningRouteHandler --> BuildingResponse : res.send or res.json or res.redirect
+    RunningRouteHandler --> RenderingView : res.render
+    RenderingView --> BuildingResponse : app.render succeeds, res.send(str)
+    RenderingView --> ErrorState : render error passed to callback
+
+    BuildingResponse --> WritingResponse : this.end() for HEAD or this.end(chunk, encoding)
+    WritingResponse --> ResponseSent
+
+    Routing --> ErrorState : no layer handles request
+    ErrorState --> FinalHandlerResponds : done(err)
+    FinalHandlerResponds --> ResponseSent : 404 or error response
+
+    ResponseSent --> [*]

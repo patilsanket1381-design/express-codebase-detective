@@ -1,0 +1,40 @@
+flowchart TD
+    Client["Client<br/>(browser / HTTP client)"]
+
+    subgraph NodeHTTP["Node.js HTTP Server"]
+        Server["http.createServer(app)<br/>created by app.listen()<br/>lib/application.js"]
+    end
+
+    subgraph ExpressApp["Express Application (lib/express.js + lib/application.js)"]
+        App["app(req, res, next)<br/>createApplication()"]
+        Handle["app.handle(req, res, callback)<br/>sets X-Powered-By, req.res / res.req,<br/>res.locals"]
+        ReqRes["Request and Response<br/>req prototype: lib/request.js<br/>res prototype: lib/response.js"]
+        FH["Final Handler<br/>finalhandler package<br/>created in app.handle"]
+    end
+
+    subgraph RouterPkg["Router (external 'router' package)"]
+        Router["app.router<br/>router.handle(req, res, done)"]
+        MW["Middleware<br/>added via app.use()<br/>e.g. express.json, express.static"]
+        Route["Route<br/>app.get / app.post / app.all / app.route"]
+        Handler["Route Handler<br/>user function (req, res, next)"]
+    end
+
+    Client -->|"HTTP request"| Server
+    Server -->|"calls app as request listener"| App
+    App --> Handle
+    Handle -->|"Object.setPrototypeOf(req, app.request)<br/>Object.setPrototypeOf(res, app.response)"| ReqRes
+    ReqRes --> Handle
+    Handle -->|"this.router.handle(req, res, done)"| Router
+    Router -->|"matching layers in order"| MW
+    MW -->|"next()"| Router
+    Router -->|"path + method match"| Route
+    Route --> Handler
+    Handler -->|"next()"| Router
+    Handler -->|"res.send / res.json / res.render ..."| ReqRes
+    ReqRes -->|"HTTP response"| Server
+    Server -->|"HTTP response"| Client
+
+    MW -->|"next(err)"| Router
+    Handler -->|"next(err)"| Router
+    Router -->|"no match or error: done(err)"| FH
+    FH -->|"404 / error response"| Server

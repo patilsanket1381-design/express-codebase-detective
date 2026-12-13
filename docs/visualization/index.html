@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Express.js request lifecycle explorer</title>
+<style>
+:root{--bg:#f3f5f7;--card:#fff;--ink:#14213d;--mute:#586577;--line:#d5dbe3;--track:#b9c4d0;--teal:#0e7c86;--soft:#e3f3f4;--amber:#e8a317;--brick:#b4412e;--brick-soft:#fbeae6;--code:#101a2b;--codeink:#dfe8f5}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1420;--card:#161f2e;--ink:#e7edf6;--mute:#9aa8ba;--line:#2a3649;--track:#3a4960;--teal:#47c1cc;--soft:#12333a;--amber:#f2b73d;--brick:#f08b73;--brick-soft:#3a1f1a;--code:#0a101b;--codeink:#dfe8f5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2{font-family:Georgia,"Iowan Old Style",serif;font-weight:700;letter-spacing:-.01em;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.top{max-width:1120px;margin:0 auto;padding:32px 20px 8px}
+.top h1{font-size:clamp(1.7rem,4vw,2.4rem);line-height:1.15}
+.top p{max-width:62ch;color:var(--mute);margin:10px 0 0}
+.wrap{max-width:1120px;margin:0 auto;padding:16px 20px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-bottom:12px}
+.grp{display:flex;gap:6px;flex-wrap:wrap}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+.btn:hover{border-color:var(--teal)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+@media(prefers-color-scheme:dark){.btn[aria-pressed=true]{color:#06222a}}
+.cap{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--amber);border-radius:8px;padding:10px 14px;min-height:76px}
+.cap.err{border-left-color:var(--brick)}
+.cap b{display:block;font-size:.85rem;color:var(--mute);font-weight:600}
+.track{position:relative;margin-top:18px}
+.line{list-style:none;margin:0;padding:0;position:relative}
+.line::before{content:"";position:absolute;left:27px;top:20px;bottom:20px;width:4px;background:var(--track);border-radius:2px}
+.line li{position:relative;padding-left:60px;margin-bottom:10px}
+.line li::before{content:"";position:absolute;left:20px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--card);border:4px solid var(--track);transition:border-color .3s}
+.line li.seen::before{border-color:var(--teal)}
+.line li.fb{margin-left:26px;margin-top:18px}
+.line li.fb::before{border-style:dashed;border-color:var(--brick)}
+.st{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px}
+.st:hover{border-color:var(--teal)}
+.st small{display:block;color:var(--mute);font-size:.82rem}
+.st[aria-current=step]{background:var(--soft);border-color:var(--teal)}
+.fb .st{border-style:dashed}
+.fb .st[aria-current=step]{background:var(--brick-soft);border-color:var(--brick)}
+.st.sel{box-shadow:0 0 0 2px var(--teal)}
+.packet{position:absolute;left:19px;top:0;width:20px;height:20px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 5px color-mix(in srgb,var(--amber) 30%,transparent);transition:top .8s cubic-bezier(.45,.05,.25,1),background .3s;z-index:2;pointer-events:none}
+.packet.err{background:var(--brick);box-shadow:0 0 0 5px color-mix(in srgb,var(--brick) 30%,transparent)}
+.objs{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--mute);font-size:.9rem}
+.detail{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;position:sticky;top:16px}
+.detail h2{font-size:1.5rem}
+.tag{display:inline-block;margin:8px 0 0;font-size:.82rem;border:1px solid var(--line);border-radius:99px;padding:1px 10px;color:var(--mute)}
+.detail h3{font-size:.95rem;margin:20px 0 6px}
+.detail p{margin:10px 0 0;max-width:68ch}
+.detail ul{margin:0;padding-left:20px}
+.detail li{margin:3px 0}
+.detail code{font:.86rem ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);color:var(--codeink);border-radius:8px;padding:12px 14px;overflow-x:auto;margin:0;font:.85rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.banner{background:var(--brick-soft);border-left:4px solid var(--brick);padding:8px 12px;border-radius:6px;font-size:.92rem}
+.note{font-size:.82rem;color:var(--mute);margin:0 0 5px}
+footer{max-width:1120px;margin:0 auto;padding:0 20px 32px;color:var(--mute);font-size:.85rem}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.detail{position:static}}
+@media(prefers-reduced-motion:reduce){.packet,.line li::before{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>How an Express request travels</h1>
+  <p>Follow one HTTP request from the client to the response. Choose a scenario and press Play, or click any station to see what it does and where it lives in the Express source.</p>
+</header>
+<div class="wrap">
+  <section aria-label="Request journey">
+    <div class="bar">
+      <div class="grp" id="scn" role="group" aria-label="Scenario"></div>
+      <div class="grp" role="group" aria-label="Playback">
+        <button class="btn" id="prev">Back</button>
+        <button class="btn" id="play">Play</button>
+        <button class="btn" id="pause">Pause</button>
+        <button class="btn" id="next">Next step</button>
+        <button class="btn" id="reset">Restart</button>
+      </div>
+    </div>
+    <div class="cap" id="cap" aria-live="polite"></div>
+    <div class="track"><ol class="line" id="line"></ol><div class="packet" id="packet"></div></div>
+    <div class="objs">Objects passed along the way:
+      <button class="btn" data-obj="req">req (request)</button>
+      <button class="btn" data-obj="res">res (response)</button>
+    </div>
+  </section>
+  <aside class="detail" id="detail" aria-live="polite"></aside>
+</div>
+<footer>Based on expressjs/express 5.3.0 (commit 43fca52). File and line references come from that version and may differ in other releases.</footer>
+<script>
+var N = {
+client:{name:"Client",tag:"Outside Express",plain:"A browser, a mobile app, or a tool like curl. It sends an HTTP request and waits for the reply.",where:["Not part of this repository"],note:"An example request",code:"GET /hello HTTP/1.1\nHost: localhost:3000",facts:["Express never touches the network directly. Node's http module does that first."]},
+server:{name:"Node.js HTTP server",tag:"Node.js built-in",plain:"Listens on a port and turns each incoming connection into a request object and a response object.",where:["lib/application.js:598-606 : app.listen()"],note:"From app.listen()",code:"var server = http.createServer(this)\n...\nreturn server.listen.apply(server, args)",facts:["The Express app is itself a function, so it can be handed straight to http.createServer().","You can skip app.listen() and call http.createServer(app).listen(80) yourself."]},
+app:{name:"Application",tag:"Express core",plain:"The object you get from express(). It receives every request, prepares it, then passes it to the router.",where:["index.js : re-exports lib/express.js","lib/express.js:36 : createApplication()","lib/application.js:152-178 : app.handle()"],note:"lib/express.js, createApplication()",code:"var app = function(req, res, next) {\n  app.handle(req, res, next);\n};",facts:["app.handle() creates the final handler (line 154).","It adds the X-Powered-By header when that setting is on (lines 160-162).","It links req.res and res.req (165-166).","It switches req and res to Express's prototypes (169-170).","It creates res.locals if missing (173-175), then calls this.router.handle(req, res, done) (177)."]},
+router:{name:"Router",tag:"External package: router",plain:"Keeps an ordered list of middleware and routes, and decides which ones match the request path and HTTP method.",where:["lib/application.js:69-82 : app.router is created lazily","lib/application.js:256-258 : app.route(path)","lib/express.js:70-71 : exports Route and Router","The matching code lives in node_modules/router, not in this repo"],note:"lib/application.js, app.init()",code:"router = new Router({\n  caseSensitive: this.enabled('case sensitive routing'),\n  strict: this.enabled('strict routing')\n});",facts:["The router is created the first time something uses app.router.","Express gives it a done callback (the final handler) for anything left unhandled."]},
+mw:{name:"Middleware",tag:"Your code and built-ins",plain:"Functions that run in order before your route. They can read or change req and res, end the response, or call next() to move on.",where:["lib/application.js:190-244 : app.use() forwards to router.use(path, fn) (line 222)","lib/express.js:77-81 : express.json, raw, text, urlencoded (from body-parser) and express.static (from serve-static)","lib/application.js:230-237 : a mounted sub-app is wrapped in mounted_app"],note:"lib/application.js, app.use()",code:"if (!fn || !fn.handle || !fn.set) {\n  return router.use(path, fn);\n}",facts:["A mounted sub-app passes errors on with next(err) (line 235)."]},
+handler:{name:"Route handler",tag:"Your code",plain:"The function you attach to a path and HTTP method, like app.get('/', ...). It usually builds the response.",where:["lib/application.js:471-481 : app.get, app.post, ... one method per HTTP verb","lib/application.js:494-503 : app.all()","examples/hello-world/index.js"],note:"examples/hello-world/index.js",code:"app.get('/', function(req, res){\n  res.send('Hello World');\n});",facts:["Each app.METHOD() call gets a route from this.route(path) and adds your function to it (lines 478-479)."]},
+response:{name:"Response",tag:"Express core",plain:"Helper methods added to Node's response object. Most of them finish by calling Node's res.end().",where:["lib/response.js:126 : res.send() (this.end() at line 218)","lib/response.js:236 : res.json() calls this.send(body)","lib/response.js:815 : res.redirect()","lib/response.js:897 : res.render() > app.render() (lib/application.js:522) > lib/view.js","lib/response.js:375 : res.sendFile()"],note:"lib/response.js, end of res.send()",code:"if (req.method === 'HEAD') {\n  this.end();\n} else {\n  this.end(chunk, encoding);\n}",facts:["res.json() and res.render() both end up in res.send()."]},
+final:{name:"Final handler",tag:"External package: finalhandler",plain:"The safety net at the end of the line. If nothing ended the response, or an error was passed along, it sends a 404 or an error page.",where:["lib/application.js:154-157 : created in app.handle()","lib/application.js:177 : passed to the router as done","lib/application.js:615-618 : logerror() prints the error unless env is 'test'"],note:"lib/application.js, app.handle()",code:"var done = callback || finalhandler(req, res, {\n  env: this.get('env'),\n  onerror: logerror.bind(this)\n});",facts:["With no routes defined, GET /nope returns 404 with the text Cannot GET /nope."]},
+req:{name:"Request object (req)",tag:"Express core",plain:"Node's incoming request with extra helpers for headers, query strings, content negotiation and more.",where:["lib/request.js:30 : built on http.IncomingMessage.prototype","lib/request.js:63 : req.get()","lib/request.js:127 : req.accepts()","lib/request.js:230 : req.query","lib/request.js:297 : req.protocol","lib/request.js:340 : req.ip"],note:"lib/application.js, app.handle()",code:"Object.setPrototypeOf(req, this.request)",facts:["This line is how a plain Node request gains the Express helpers."]},
+res:{name:"Response object (res)",tag:"Express core",plain:"Node's server response with extra methods for status codes, headers, cookies, JSON, redirects and templates.",where:["lib/response.js:43 : built on http.ServerResponse.prototype","lib/response.js:65 : res.status()","lib/response.js:748 : res.cookie()","lib/application.js:170 : Object.setPrototypeOf(res, this.response)","lib/application.js:173-175 : res.locals"],note:"lib/application.js, app.handle()",code:"Object.setPrototypeOf(res, this.response)",facts:["res.locals holds per-request data that views can use."]}
+};
+var ORDER=["client","server","app","router","mw","handler","response","final"];
+var S = {
+route:{label:"A route matches",errFrom:99,steps:[
+["client","The client sends an HTTP request, for example GET /hello."],
+["server","Node's HTTP server receives it and calls the Express app as its request listener."],
+["app","app(req, res, next) calls app.handle(), which prepares req and res and hands them to the router."],
+["router","The router goes through its layers in the order they were added."],
+["mw","A matching middleware runs. It calls next() so the router moves on."],
+["router","Back in the router: a route matches the path and the HTTP method."],
+["handler","Your route handler runs with (req, res, next)."],
+["response","The handler calls a response method such as res.send(), which finishes with this.end()."],
+["client","The HTTP response arrives back at the client."]]},
+none:{label:"No route matches",errFrom:4,steps:[
+["client","The client requests a path that no route or middleware handles."],
+["server","Node's HTTP server receives it and calls the Express app."],
+["app","app.handle() prepares req and res and calls this.router.handle(req, res, done)."],
+["router","No layer handles the request, so the router calls done(), the final handler."],
+["final","finalhandler sends the 404 response (for example Cannot GET /nope)."],
+["client","The client receives the 404 response."]]},
+err:{label:"An error is passed on",errFrom:6,steps:[
+["client","The client sends an HTTP request."],
+["server","Node's HTTP server receives it and calls the Express app."],
+["app","app.handle() prepares req and res and calls this.router.handle(req, res, done)."],
+["router","The router finds a matching route."],
+["handler","Your handler runs. It calls next(err) or throws an error."],
+["router","The router stops the normal flow and calls done(err)."],
+["final","finalhandler builds the error response. logerror() prints the error unless env is 'test'."],
+["client","The client receives the error response."]]}
+};
+var sc="route",i=0,timer=null;
+var $=function(id){return document.getElementById(id)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function narrow(){return !!(window.matchMedia&&window.matchMedia("(max-width:860px)").matches)}
+function reveal(){if(narrow())$("detail").scrollIntoView({behavior:"smooth",block:"nearest"})}
+
+ORDER.forEach(function(id){
+  var li=el("li",id==="final"?"fb":""),b=el("button","st");
+  b.dataset.id=id;b.appendChild(document.createTextNode(N[id].name));
+  b.appendChild(el("small","",N[id].tag));
+  b.onclick=function(){pick(id)};li.appendChild(b);$("line").appendChild(li);
+});
+Object.keys(S).forEach(function(k){
+  var b=el("button","btn",S[k].label);b.dataset.k=k;
+  b.onclick=function(){stop();sc=k;go(0)};$("scn").appendChild(b);
+});
+document.querySelectorAll("[data-obj]").forEach(function(b){b.onclick=function(){stop();show(b.dataset.obj);reveal()}});
+
+function place(){
+  var id=S[sc].steps[i][0],li=document.querySelector('#line .st[data-id="'+id+'"]').parentNode;
+  $("packet").style.top=(li.offsetTop+li.offsetHeight/2-10)+"px";
+}
+function go(n){
+  var st=S[sc].steps;i=Math.max(0,Math.min(st.length-1,n));
+  var id=st[i][0],isErr=i>=S[sc].errFrom;
+  var c=$("cap");c.className="cap"+(isErr?" err":"");c.textContent="";
+  c.appendChild(el("b","","Step "+(i+1)+" of "+st.length+" : "+N[id].name));
+  c.appendChild(document.createTextNode(st[i][1]));
+  var seen={};for(var j=0;j<=i;j++)seen[st[j][0]]=1;
+  document.querySelectorAll("#line li").forEach(function(li){
+    var b=li.firstChild,sid=b.dataset.id;
+    li.classList.toggle("seen",!!seen[sid]);
+    if(sid===id)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");
+  });
+  $("packet").classList.toggle("err",isErr);place();
+  $("prev").disabled=(i===0);$("next").disabled=(i===st.length-1);
+  document.querySelectorAll("#scn .btn").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.k===sc))});
+  show(id);
+}
+function pick(id){
+  stop();var st=S[sc].steps,idx=-1,n;
+  for(n=i+1;n<st.length;n++)if(st[n][0]===id){idx=n;break}
+  if(idx<0)for(n=0;n<=i;n++)if(st[n][0]===id){idx=n;break}
+  if(idx>=0)go(idx);
+  else show(id,"This station is not used in the \u201C"+S[sc].label+"\u201D scenario. Choose another scenario to watch it in action.");
+  reveal();
+}
+function show(id,banner){
+  var d=N[id],box=$("detail");box.textContent="";
+  document.querySelectorAll(".st").forEach(function(b){b.classList.toggle("sel",b.dataset.id===id)});
+  box.appendChild(el("h2","",d.name));box.appendChild(el("span","tag",d.tag));
+  if(banner)box.appendChild(el("p","banner",banner));
+  box.appendChild(el("p","",d.plain));
+  box.appendChild(el("h3","","Where to find it"));
+  var u=el("ul");d.where.forEach(function(w){u.appendChild(el("li","",w))});box.appendChild(u);
+  box.appendChild(el("h3","","Code"));box.appendChild(el("p","note",d.note));
+  box.appendChild(el("pre","",d.code));
+  box.appendChild(el("h3","","Good to know"));
+  var f=el("ul");d.facts.forEach(function(w){f.appendChild(el("li","",w))});box.appendChild(f);
+}
+function stop(){if(timer){clearInterval(timer);timer=null}$("play").disabled=false;$("pause").disabled=true}
+$("play").onclick=function(){
+  if(timer)return;
+  if(i>=S[sc].steps.length-1)go(0);
+  $("play").disabled=true;$("pause").disabled=false;
+  timer=setInterval(function(){if(i>=S[sc].steps.length-1){stop();return}go(i+1)},2200);
+};
+$("pause").onclick=stop;
+$("next").onclick=function(){stop();go(i+1)};
+$("prev").onclick=function(){stop();go(i-1)};
+$("reset").onclick=function(){stop();go(0)};
+stop();go(0);
+window.addEventListener("resize",place);
+</script>
+</body>
+</html>
