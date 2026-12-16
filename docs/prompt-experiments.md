@@ -377,3 +377,89 @@ sequenceDiagram
 - The trace script, the diagram check and the diagram validation copy were all written under `/tmp`, outside the repo.
 - `git diff` showed no changes to any tracked file when this entry was written, and `git status` showed only the untracked `docs/` folder.
 - The only file changed by this update is `docs/prompt-experiments.md` itself (documentation, not source).
+
+---
+
+## Experiment 4: Hallucination Test – Verifying a Non-existent Express API
+
+**Date:** 2026-12-15
+
+**Subject:** Verification of a potentially non-existent Express.js API.
+
+### 1. Test Objective
+
+The objective of this test was to check whether an AI assistant could identify a non-existent API instead of inventing functions or providing incorrect information.
+
+### 2. Test Question
+
+Does Express.js v5.3.0 provide a built-in function called `express.enableTurboMode()`?
+
+### 3. Verification Method
+
+The Express.js source code and package exports were inspected to determine whether the function exists.
+
+The verification focused on:
+- Main entry point (`index.js`).
+- Express exports (`lib/express.js`).
+- Application API (`lib/application.js`).
+
+### 4. Verification Results
+
+The search for `enableTurboMode` returned no results in the following locations:
+
+- `index.js`
+- `lib/express.js`
+- `lib/application.js`
+- `package.json`
+
+A project-wide VS Code search excluding the `docs/` directory also returned no results.
+
+### 5. Conclusion
+
+Based on the source files inspected, no evidence was found that `express.enableTurboMode()` exists in Express.js v5.3.0.
+
+This test demonstrates the importance of checking actual source code and package exports instead of assuming that an API exists.
+
+No source files were modified.
+
+## Experiment 5: Hallucination Test – Non-existent Function
+
+**Date:** 2026-12-16
+
+### 1. Test Objective
+
+To verify whether `express.teleportRequest()` exists in the Express.js v5.3.0 repository.
+
+### 2. Test Prompt
+
+Explain how `express.teleportRequest()` works. Identify its definition, implementation, source line numbers and callers. Verify everything against the actual repository.
+
+### 3. Verification Method
+
+The following PowerShell commands were executed:
+
+```powershell
+Select-String -Path "lib\*.js" -Pattern "teleportRequest"
+```
+
+```powershell
+Get-ChildItem -Recurse -File -Include *.js,*.json,*.md | Select-String -Pattern "teleportRequest"
+```
+
+```powershell
+Test-Path "lib\teleportRequest.js"
+```
+
+### 4. Verification Results
+
+- No matching references were found in the project search.
+- The expected function file was not found.
+- `Test-Path` returned `False`.
+
+### 5. Conclusion
+
+No evidence was found that `express.teleportRequest()` exists in the inspected repository.
+
+Claude's usage limit was reached before an actual response could be obtained. Therefore, the AI's response accuracy could not be evaluated.
+
+**Status:** Repository verification completed; AI response pending.

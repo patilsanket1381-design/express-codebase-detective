@@ -13,7 +13,19 @@ During my Express.js exploration, I worked with Claude on repository analysis, a
 
 ## Q3. Describe a specific hallucination you detected. What caused it, and how could you have prevented it with a better prompt?
 
-One example occurred when I gave Claude the vague prompt "Fix the bug." Claude assumed that the problem was related to the buttons in the interactive visualization without initially having a precise description of the issue. The ambiguity caused it to make assumptions about the problem. A better prompt should specify the exact file, button behavior, screen size and expected result. This experiment showed that clear instructions and actual testing help reduce incorrect assumptions.
+During my Express.js exploration, Claude initially made an incorrect assumption about the bug when I used the vague prompt "Fix the bug."
+
+It assumed that the issue was related to the buttons in the interactive visualization without first identifying the exact root cause.
+
+I treated this as an example of an unsupported assumption rather than a confirmed factual hallucination.
+
+The problem was caused by an unclear prompt that did not specify the affected file, expected behavior or testing method.
+
+A better prompt would be:
+
+"Inspect docs/visualization/index.html and identify why the interactive buttons are not responding to real mouse clicks. Examine the HTML, CSS and JavaScript, reproduce the issue using a real browser, identify the exact root cause, and report the evidence before making changes."
+
+This experiment demonstrated that vague prompts can lead to incorrect assumptions. Providing specific instructions and verifying answers against actual source code helps improve reliability.
 
 ## Q4. Compare your vague vs. structured prompts side-by-side. What specific elements made the structured version more reliable?
 
@@ -25,11 +37,33 @@ The structured prompt provided a clear task, testing method and expected result.
 
 ## Q5. How accurate were Claude's bug findings? What percentage were real vs. hallucinated?
 
-During the codebase audit, three bug findings were manually verified. These findings were checked against the actual source code rather than accepted only from AI explanations. The interactive visualization also revealed a genuine CSS issue that blocked some stations from receiving clicks on narrow screens. After the fix, 123 out of 123 real Chromium checks passed. I cannot calculate the overall percentage of real versus hallucinated findings without the complete bug-audit results.
+The bug audit identified 2 Medium severity findings, 10 Low severity findings, and 2 Code Quality issues.
+
+Out of these, only the 2 Medium severity findings were manually reproduced and confirmed:
+
+1. Typed Array Handling in `res.send()` — confirmed using `Float32Array` and `Uint16Array`.
+2. View Path Resolution in `res.render()` — confirmed using an outside template file and an untrusted view name.
+
+The 10 Low severity findings and 2 Code Quality issues are not yet verified. Therefore, they should not be counted as confirmed bugs.
+
+**Confirmed findings: 2.** A real-vs-hallucinated percentage cannot be calculated from the available verification data because the remaining findings have not been tested.
 
 ## Q6. What did your CLAUDE.md contain, and how did it change Claude's behavior when you loaded it? Would you use /init again?
 
-I created a CLAUDE.md file for the Express.js repository. Its purpose was to provide project-specific information and instructions to Claude Code. Such documentation helps Claude understand the project structure and follow consistent conventions. It can reduce repeated explanations when starting a new session. I would use `/init` again because it provides a useful starting point for understanding an unfamiliar repository.
+My CLAUDE.md file contained project-specific information and instructions for the Express.js repository.
+
+It included:
+
+1. **Project Overview:** Introduction to Express.js as a Node.js web application framework.
+2. **Tech Stack:** Node.js, JavaScript, Express.js and npm.
+3. **Project Structure:** Information about important directories such as lib/, test/, examples/ and docs/.
+4. **Development Guidelines:** Instructions to follow existing coding styles, keep changes small and focused, write tests and verify changes.
+5. **Documentation:** Locations of project diagrams and exploration notes.
+6. **Important Instructions:** Read relevant files before making changes, verify APIs instead of making assumptions, follow project conventions and explain code changes clearly.
+
+These instructions provided Claude Code with consistent project context and helped guide its repository exploration and development tasks.
+
+I would use `/init` again because it provides a useful starting point for generating project documentation and helps establish project-specific instructions for future sessions.
 
 ## Q7. If you had to onboard a new team member to this codebase, which 3 Claude Code prompts would you give them first? Why?
 
@@ -49,23 +83,33 @@ These three prompts help a new developer understand the project step by step. Fi
 
 ## Q8. List the 5 tools Claude Code used most during your exploration. Which was most valuable and why?
 
-The five important Claude Code exploration tools are:
+During my Express.js codebase exploration, I worked with the following five important Claude Code tools:
 
-1. Glob – Finds files and directories.
-2. Grep – Searches for specific text and patterns.
-3. Read – Reads source code and documentation.
-4. Bash – Runs terminal commands and tests.
-5. LSP – Provides code intelligence and navigation.
+1. **Glob:** Used to find files and directories in the repository.
+2. **Grep:** Used to search for specific text, functions and patterns.
+3. **Read:** Used to inspect source code and understand implementation details.
+4. **Bash:** Used to execute terminal commands and run tests.
+5. **LSP:** Used for code intelligence, navigation and understanding code references.
 
-Read was especially valuable because it helped inspect actual source code and verify findings. The exact usage counts were not recorded in my available session notes, so I cannot provide an accurate ranking by frequency.
+Among these tools, Read was the most valuable because it helped examine the actual Express.js source code and verify how different functions and modules worked.
+
+The exact usage counts of these tools were not recorded, so I cannot confirm their precise frequency ranking.
 
 ## Q9. Write the exact prompt that produced your best architecture diagram. Why did this prompt work well?
 
-The architecture mapping task required Claude to generate a Mermaid architecture flowchart showing the system layers of Express.js.
+During my Express.js repository exploration, I created three Mermaid diagrams:
 
-The assignment required architecture diagrams to explain how different system components interact. A focused architecture prompt is useful because it asks Claude to identify the main components and their relationships.
+1. architecture.mmd
+2. request-sequence.mmd
+3. state-diagram.mmd
 
-The exact original prompt and Mermaid output are not available in my current session notes, so they should be added from the original diagram-generation conversation rather than recreated as an exact quotation.
+The architecture diagram was created to explain the main components and structure of the Express.js repository.
+
+However, the exact original prompt used to generate the architecture diagram was not preserved in my exploration log. Therefore, I cannot provide it as an exact quotation.
+
+The architecture mapping task was useful because it helped organize the repository components and understand their relationships visually.
+
+I learned that keeping a record of important prompts is essential for documenting and reproducing AI-assisted development work.
 
 ## Q10. Show a before/after prompt pair where the after was significantly more reliable.
 
@@ -85,7 +129,40 @@ Claude identified the CSS overlay issue in `docs/visualization/index.html` and c
 
 ## Q11. What was the deepest call chain you traced? How many files did Claude need to read to answer?
 
-During my Express.js exploration, I studied the repository architecture and request lifecycle. The request lifecycle involves the entry point, middleware, routing, handler and response. Understanding this flow requires examining how different modules interact with one another. However, the exact deepest call chain and number of files read were not recorded in my available exploration notes. These details should be filled using the original request-tracing results.
+The deepest call chain I traced was the Express.js request-response lifecycle for an actual HTTP request:
+
+`GET /hello?name=Ada`
+
+The captured execution flow was:
+
+1. Node.js HTTP parser receives the request.
+2. `Server.app` in `lib/express.js` calls the Express application.
+3. `app.handle()` in `lib/application.js` prepares the request and response objects.
+4. `this.router.handle()` passes control to the external router.
+5. `Layer.handleRequest()` executes the middleware.
+6. The middleware calls `next()`.
+7. `Route.dispatch()` processes the matching route.
+8. `Layer.handleRequest()` executes the route handler.
+9. `req.query` in `lib/request.js` parses the query string.
+10. `res.json()` in `lib/response.js` converts the response object into JSON.
+11. `res.send()` prepares the headers and response body.
+12. `this.end()` sends the final HTTP response.
+
+The trace involved seven identified source files across Express and its external router dependency:
+
+- `lib/express.js`
+- `lib/application.js`
+- `lib/request.js`
+- `lib/response.js`
+- `router/index.js`
+- `router/lib/layer.js`
+- `router/lib/route.js`
+
+The exact total number of files Claude read during the session was not recorded, but these seven source files were identified in the request trace.
+
+The client received a successful `200 OK` response containing `{"hello":"Ada"}` with the JSON content type.
+
+This experiment helped me understand how Express connects its application, middleware, router, route handler and response modules.
 
 ## Q12. Describe one case where Claude's answer was correct but not useful, and one case where it was wrong but the error was instructive.
 
